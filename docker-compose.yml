@@ -1,0 +1,117 @@
+﻿version: '3.8'
+
+services:
+  # Backend Services
+  api-gateway:
+    build: ./backend/cmd/api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - message-orchestrator
+      - user-service
+    environment:
+      - ENV=development
+
+  auth-service:
+    build: ./backend/cmd/auth-service
+    environment:
+      - ENV=development
+      - DB_HOST=postgres
+
+  message-orchestrator:
+    build: ./backend/cmd/message-orchestrator
+    depends_on:
+      - kafka
+      - context-analyzer
+      - response-generator
+    environment:
+      - ENV=development
+      - KAFKA_BROKERS=kafka:9092
+
+  user-service:
+    build: ./backend/cmd/user-service
+    depends_on:
+      - postgres
+    environment:
+      - ENV=development
+      - DB_HOST=postgres
+
+  # AI Services
+  context-analyzer:
+    build: ./ai-services/context-analyzer
+    environment:
+      - MODEL_PATH=/models
+      - LOG_LEVEL=debug
+    volumes:
+      - ./ai-services/context-analyzer/models:/models
+
+  response-generator:
+    build: ./ai-services/response-generator
+    environment:
+      - MODEL_PATH=/models
+      - LOG_LEVEL=debug
+    volumes:
+      - ./ai-services/response-generator/models:/models
+
+  # Databases
+  postgres:
+    image: postgres:13
+    environment:
+      - POSTGRES_USER=zaloai
+      - POSTGRES_PASSWORD=zaloai
+      - POSTGRES_DB=zaloai
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:6
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  # Messaging
+  kafka:
+    image: confluentinc/cp-kafka:6.2.0
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:6.2.0
+    ports:
+      - "2181:2181"
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus:v2.30.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./management/monitoring/prometheus:/etc/prometheus
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:8.1.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./management/monitoring/grafana:/etc/grafana/provisioning
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

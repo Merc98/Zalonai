@@ -1,0 +1,46 @@
+server:
+  port: 8090
+  host: "0.0.0.0"
+  read_timeout: 10 # seconds
+  write_timeout: 10 # seconds
+
+# Zalo API configuration
+zalo:
+  app_id: "your-zalo-app-id" # Lấy từ Zalo Developer Portal
+  secret_key: "your-zalo-secret-key" # Lấy từ Zalo Developer Portal
+  webhook_secret: "your-webhook-secret" # Secret để xác thực webhook
+  official_account_id: "your-oa-id" # Official Account ID
+
+  # URLs
+  api_domain: "https://openapi.zalo.me"
+  token_endpoint: "/v2.0/oauth/access_token"
+  message_endpoint: "/v2.0/oa/message"
+  user_profile_endpoint: "/v2.0/oa/getprofile"
+
+  # Auth
+  refresh_token_before: 3600 # Refresh token before expiry (seconds)
+
+# Backend connection
+backend:
+  url: "http://api-gateway:8080"
+  api_key: "your-backend-api-key"
+  webhook_endpoint: "/api/v1/messages/webhook"
+  timeout: 5000 # milliseconds
+  retry_attempts: 3
+  retry_delay: 1000 # milliseconds
+
+# Logging
+log:
+  level: "debug" # debug, info, warn, error
+  file: "logs/zalo-connector.log"
+
+# Rate limiting to avoid API abuse
+rate_limiting:
+  enabled: true
+  requests_per_minute: 600 # Giới hạn Zalo API (số requests/phút)
+
+# Circuit breaker to handle service failures
+circuit_breaker:
+  enabled: true
+  failure_threshold: 5
+  reset_timeout: 30000 # milliseconds

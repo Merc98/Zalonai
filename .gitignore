@@ -1,0 +1,29 @@
+﻿# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Output directories
+bin/
+dist/
+build/
+
+# Dependency directories
+node_modules/
+vendor/
+
+# Environment variables
+.env
+.env.local
+
+# IDE settings
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# OS specific files
+.DS_Store
+Thumbs.db

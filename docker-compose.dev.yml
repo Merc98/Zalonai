@@ -1,0 +1,247 @@
+version: "3.8"
+
+services:
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=zaloai
+      - DATABASE_PASSWORD=123
+      - DATABASE_NAME=zaloai
+      - DATABASE_SSLMODE=disable
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KAFKA_BROKERS=kafka:9092
+      - JWT_SECRET=your-jwt-secret-key-for-development
+      - LOG_LEVEL=debug
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+      - auth-service
+      - message-orchestrator
+    networks:
+      - zaloai-network
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/auth-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=zaloai
+      - DATABASE_PASSWORD=zaloai
+      - DATABASE_NAME=zaloai
+      - DATABASE_SSLMODE=disable
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=your-jwt-secret-key-for-development
+      - LOG_LEVEL=debug
+      - PORT=8081
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - zaloai-network
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  # Message Orchestrator
+  message-orchestrator:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/message-orchestrator/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=zaloai
+      - DATABASE_PASSWORD=zaloai
+      - DATABASE_NAME=zaloai
+      - DATABASE_SSLMODE=disable
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KAFKA_BROKERS=kafka:9092
+      - CONTEXT_ANALYZER_URL=http://context-analyzer:8000
+      - RESPONSE_GENERATOR_URL=http://response-generator:8001
+      - LOG_LEVEL=debug
+      - PORT=8082
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+      - context-analyzer
+      - response-generator
+    networks:
+      - zaloai-network
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  # Context Analyzer (AI Service)
+  context-analyzer:
+    build:
+      context: ./ai-services/context-analyzer
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MODEL_PATH=/app/models
+      - LOG_LEVEL=debug
+    volumes:
+      - ./ai-services/context-analyzer:/app
+      - ./ai-services/context-analyzer/models:/app/models
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Response Generator (AI Service)
+  response-generator:
+    build:
+      context: ./ai-services/response-generator
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - PORT=8001
+      - MODEL_PATH=/app/models
+      - LOG_LEVEL=debug
+    volumes:
+      - ./ai-services/response-generator:/app
+      - ./ai-services/response-generator/models:/app/models
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Zalo Connector
+  zalo-connector:
+    build:
+      context: ./connectors/zalo-connector
+      dockerfile: Dockerfile
+    ports:
+      - "8090:8090"
+    environment:
+      - PORT=8090
+      - BACKEND_URL=http://api-gateway:8080
+      - BACKEND_API_KEY=your-backend-api-key-for-development
+      - LOG_LEVEL=debug
+    volumes:
+      - ./connectors/zalo-connector:/app
+    networks:
+      - zaloai-network
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  # Postgres Database
+  postgres:
+    image: postgres:13
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=zaloai
+      - POSTGRES_PASSWORD=123
+      - POSTGRES_DB=zaloai
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Redis
+  redis:
+    image: redis:6
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Kafka
+  kafka:
+    image: confluentinc/cp-kafka:6.2.0
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Zookeeper (for Kafka)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:6.2.0
+    ports:
+      - "2181:2181"
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Development Tools
+  # PgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4
+    depends_on:
+      - postgres
+    ports:
+      - "5050:80"
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@zaloai.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+  # Kafka UI for Kafka management
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    depends_on:
+      - kafka
+    ports:
+      - "8090:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+      - KAFKA_CLUSTERS_0_ZOOKEEPER=zookeeper:2181
+    networks:
+      - zaloai-network
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  zaloai-network:
+    driver: bridge

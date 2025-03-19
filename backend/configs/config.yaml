@@ -1,0 +1,57 @@
+server:
+  host: "0.0.0.0"
+  port: "8080"
+  mode: "development" # development, production, test
+  read_timeout: 10 # seconds
+  write_timeout: 10 # seconds
+
+database:
+  host: "postgres"
+  port: 5432
+  username: "zaloai"
+  password: "zaloai"
+  dbname: "zaloai"
+  sslmode: "disable"
+  timezone: "Asia/Ho_Chi_Minh"
+
+redis:
+  host: "redis"
+  port: 6379
+  password: ""
+  db: 0
+
+kafka:
+  brokers: ["kafka:9092"]
+  consumer_group: "zalo-ai-assistant"
+  topics:
+    incoming_messages: "incoming-messages"
+    outgoing_messages: "outgoing-messages"
+    user_activities: "user-activities"
+
+auth:
+  jwt_secret: "your-super-secret-jwt-key-replace-in-production"
+  jwt_expiration: 86400 # 24 hours in seconds
+  jwt_refresh_expiration: 604800 # 7 days in seconds
+
+zalo:
+  app_id: "your-zalo-app-id"
+  secret_key: "your-zalo-secret-key"
+  callback_url: "https://your-domain.com/api/webhook/zalo"
+  official_account_id: "your-oa-id"
+
+ai_services:
+  context_analyzer:
+    url: "http://context-analyzer:8000"
+    timeout: 5000 # milliseconds
+  response_generator:
+    url: "http://response-generator:8001"
+    timeout: 5000 # milliseconds
+
+log:
+  level: "debug" # debug, info, warn, error
+  file: "logs/backend.log"
+
+rate_limiting:
+  enabled: true
+  requests_per_second: 10
+  burst: 20

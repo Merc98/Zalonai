@@ -1,0 +1,11 @@
+{
+  "port": "8090",
+  "backend_url": "http://localhost:8080",
+  "backend_api_key": "your-backend-api-key",
+  "zalo_app_id": "your-zalo-app-id",
+  "zalo_app_secret": "your-zalo-app-secret",
+  "zalo_access_token": "your-zalo-access-token",
+  "zalo_refresh_token": "your-zalo-refresh-token",
+  "zalo_webhook_secret": "your-zalo-webhook-secret",
+  "log_level": "info"
+}
